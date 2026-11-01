@@ -19,6 +19,8 @@ public:
 
   glm::mat4 getProjectionMatrix(float aspectRatio) const;
 
+  glm::vec3 getPosition() const { return position_; };
+
   void resetMouseState();
 
 private:

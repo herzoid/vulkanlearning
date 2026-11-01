@@ -11,9 +11,9 @@ VkVertexInputBindingDescription Vertex::getBindingDescription() {
   return bindingDescription;
 }
 
-std::array<VkVertexInputAttributeDescription, 3>
+std::array<VkVertexInputAttributeDescription, 4>
 Vertex::getAttributeDescriptions() {
-  std::array<VkVertexInputAttributeDescription, 3> attributeDescriptions{};
+  std::array<VkVertexInputAttributeDescription, 4> attributeDescriptions{};
 
   // Position
   attributeDescriptions[0].binding = 0;
@@ -33,11 +33,18 @@ Vertex::getAttributeDescriptions() {
   attributeDescriptions[2].format = VK_FORMAT_R32G32_SFLOAT;
   attributeDescriptions[2].offset = offsetof(Vertex, texCoord);
 
+  // Normal
+  attributeDescriptions[3].binding = 0;
+  attributeDescriptions[3].location = 3;
+  attributeDescriptions[3].format = VK_FORMAT_R32G32B32_SFLOAT;
+  attributeDescriptions[3].offset = offsetof(Vertex, normal);
+
   return attributeDescriptions;
 }
 
 bool Vertex::operator==(const Vertex &other) const {
-  return pos == other.pos && color == other.color && texCoord == other.texCoord;
+  return pos == other.pos && color == other.color &&
+         texCoord == other.texCoord && normal == other.normal;
 }
 
 namespace std {
@@ -45,7 +52,8 @@ size_t hash<Vertex>::operator()(Vertex const &vertex) const {
   return ((hash<glm::vec3>()(vertex.pos) ^
            (hash<glm::vec3>()(vertex.color) << 1)) >>
           1) ^
-         (hash<glm::vec2>()(vertex.texCoord) << 1);
+         (hash<glm::vec2>()(vertex.texCoord) << 1) ^
+         (hash<glm::vec3>()(vertex.normal) << 2);
 }
 
 } // namespace std

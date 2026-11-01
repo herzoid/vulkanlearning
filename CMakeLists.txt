@@ -5,15 +5,15 @@ project(vklearn)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Debug)
+endif()
 
 find_package(Vulkan REQUIRED)
 find_package(glfw3 REQUIRED)
 find_package(glm REQUIRED)
 # find_package(tinyobjloader REQUIRED)
 # find_package(imgui REQUIRED)
-
-#include_directories(${Vulkan_INCLUDE_DIRS})
-#include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # Executable
 #file(GLOB SOURCES src/*.cpp)

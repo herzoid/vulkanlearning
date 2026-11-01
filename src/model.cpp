@@ -80,7 +80,7 @@ LoadedModel loadGltfModel(const std::string &filename) {
             << "\nTextures: " << model.textures.size() << std::endl;
 
   LoadedModel result;
-  
+
   //-----------Loading all textures (only pixels)-----------
   for (const auto &img : model.images) {
     TextureData tex;
@@ -145,6 +145,18 @@ LoadedModel loadGltfModel(const std::string &filename) {
             &texBuf.data[texView.byteOffset + texAcc.byteOffset]);
       }
 
+      // ---------Normals-----------------
+      const float *normals = nullptr;
+      auto normIt = primitive.attributes.find("NORMAL");
+      if (normIt != primitive.attributes.end()) {
+        const auto &normAcc = model.accessors[normIt->second];
+        const auto &normView = model.bufferViews[normAcc.bufferView];
+        const auto &normBuf = model.buffers[normView.buffer];
+        normals = reinterpret_cast<const float *>(
+            &normBuf.data[normView.byteOffset + normAcc.byteOffset]);
+      }
+
+      std::cout << "Normals: " << (normals?"yes\n":"no\n");
       // The begining of the primitive's vertices
       uint32_t vertexBase = static_cast<uint32_t>(result.vertices.size());
 
@@ -157,6 +169,9 @@ LoadedModel loadGltfModel(const std::string &filename) {
                          ? glm::vec2(texCoords[i * 2 + 0], texCoords[i * 2 + 1])
                          : glm::vec2(0.0f);
         v.color = glm::vec3(1.0f);
+        v.normal = normals ? glm::vec3(normals[i * 3 + 0], normals[i * 3 + 1],
+                                       normals[i * 3 + 2])
+                           : glm::vec3(0.0f, 1.0f, 0.0f);
         result.vertices.push_back(v);
       }
 
@@ -189,7 +204,8 @@ LoadedModel loadGltfModel(const std::string &filename) {
         }
       }
 
-      uint32_t indexCount = static_cast<uint32_t>(result.indices.size()) - indexStart;
+      uint32_t indexCount =
+          static_cast<uint32_t>(result.indices.size()) - indexStart;
 
       //-------Saving mesh----------
       result.meshes.push_back(Mesh{indexStart, indexCount, texIdx});
@@ -199,8 +215,9 @@ LoadedModel loadGltfModel(const std::string &filename) {
     }
   }
 
-  std::cout << "Total: " << result.vertices.size() << " vertices, " << result.indices.size()
-            << " indices, " << result.meshes.size() << " meshes, "
-            << result.textures.size() << " textures" << std::endl;
+  std::cout << "Total: " << result.vertices.size() << " vertices, "
+            << result.indices.size() << " indices, " << result.meshes.size()
+            << " meshes, " << result.textures.size() << " textures"
+            << std::endl;
   return result;
 }

@@ -264,5 +264,9 @@ void Renderer::updateUniformBuffer(uint32_t currentImage, const Camera &camera,
   ubo.proj = camera.getProjectionMatrix(swapChain_->getExtent().width /
                                         (float)swapChain_->getExtent().height);
 
+  ubo.cameraPos = glm::vec4(camera.getPosition(), 0.0f);
+
+  ubo.lightPos = glm::vec4(10.0f, 10.0f, 10.0f, 0.0f);
+
   memcpy(uniformBuffersMapped[currentImage], &ubo, sizeof(ubo));
 }
