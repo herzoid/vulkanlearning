@@ -5,7 +5,7 @@ layout(binding = 0) uniform UniformBufferObject {
   mat4 view;
   mat4 proj;
   vec3 cameraPos;
-  vec3 lightPos;
+  vec3 lightDir;
 } ubo;
 
 layout(binding = 1) uniform sampler2D texSampler;
@@ -20,11 +20,11 @@ layout(location = 0) out vec4 outColor;
 void main() {
   vec3 albedo = texture(texSampler, fragTexCoord).rgb;
   
-  vec3 lightPos = ubo.lightPos.xyz;  
+  // vec3 lightPos = ubo.lightPos.xyz;  
   vec3 lightColor = vec3(1.0, 1.0, 1.0); 
   
   vec3 N = normalize(fragNormal);
-  vec3 L = normalize(lightPos - fragPos);
+  vec3 L = normalize(-ubo.lightDir.xyz);
 
   vec3 V = normalize(ubo.cameraPos.xyz - fragPos);
   vec3 H = normalize(L + V);

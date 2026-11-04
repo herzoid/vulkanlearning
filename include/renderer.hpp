@@ -7,6 +7,7 @@
 
 class Camera;
 struct LoadedModel;
+class ImGuiLayer;
 
 class Renderer {
 public:
@@ -23,7 +24,7 @@ public:
                  const std::vector<VkDescriptorSet> &descriptorSets,
                  const Camera &camera, VkExtent2D swapChainExtent,
                  std::vector<void *> &uniformBuffersMapped,
-                 bool &framebufferResized);
+                 bool &framebufferResized, ImGuiLayer *imguiLayer);
 
 private:
   VulkanContext *context_;
@@ -50,7 +51,7 @@ private:
                            VkBuffer vertexBuffer, VkBuffer indexBuffer,
                            const LoadedModel &model,
                            const std::vector<VkDescriptorSet> &descriptorSets,
-                           VkExtent2D swapChainExtent);
+                           VkExtent2D swapChainExtent, ImGuiLayer *imguiLayer);
 
   void updateUniformBuffer(uint32_t currentImage, const Camera &camera,
                            VkExtent2D swapChainExtent,

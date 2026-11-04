@@ -1,6 +1,7 @@
 #include "renderer.hpp"
 #include "UBO.hpp"
 #include "camera.hpp"
+#include "imgui_layer.hpp"
 #include "model.hpp"
 #include "swapchain.hpp"
 #include "vulkan_context.hpp"
@@ -100,7 +101,7 @@ void Renderer::recordCommandBuffer(
     VkPipeline graphicsPipeline, VkPipelineLayout pipelineLayout,
     VkBuffer vertexBuffer, VkBuffer indexBuffer, const LoadedModel &model,
     const std::vector<VkDescriptorSet> &descriptorSets,
-    VkExtent2D swapChainExtent) {
+    VkExtent2D swapChainExtent, ImGuiLayer *imguiLayer) {
   VkCommandBufferBeginInfo beginInfo{};
   beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
@@ -158,6 +159,10 @@ void Renderer::recordCommandBuffer(
     vkCmdDrawIndexed(commandBuffer, mesh.indexCount, 1, mesh.indexOffset, 0, 0);
   }
 
+  if (imguiLayer) {
+    imguiLayer->render(commandBuffer);
+  }
+
   vkCmdEndRenderPass(commandBuffer);
 
   if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
@@ -171,7 +176,7 @@ bool Renderer::drawFrame(VkRenderPass renderPass, VkPipeline graphicsPipeline,
                          const std::vector<VkDescriptorSet> &descriptorSets,
                          const Camera &camera, VkExtent2D swapChainExtent,
                          std::vector<void *> &uniformBuffersMapped,
-                         bool &framebufferResized) {
+                         bool &framebufferResized, ImGuiLayer *imguiLayer) {
   vkWaitForFences(context_->getDevice(), 1, &inFlightFences_[currentFrame_],
                   VK_TRUE, UINT64_MAX);
 
@@ -195,7 +200,7 @@ bool Renderer::drawFrame(VkRenderPass renderPass, VkPipeline graphicsPipeline,
 
   recordCommandBuffer(commandBuffers_[currentFrame_], imageIndex, renderPass,
                       graphicsPipeline, pipelineLayout, vertexBuffer,
-                      indexBuffer, model, descriptorSets, swapChainExtent);
+                      indexBuffer, model, descriptorSets, swapChainExtent, imguiLayer);
 
   VkSubmitInfo submitInfo{};
   submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -251,9 +256,10 @@ void Renderer::updateUniformBuffer(uint32_t currentImage, const Camera &camera,
   static auto startTime = std::chrono::high_resolution_clock::now();
 
   auto currentTime = std::chrono::high_resolution_clock::now();
-  float time = std::chrono::duration<float, std::chrono::seconds::period>(
-                   currentTime - startTime)
-                   .count();
+
+  float deltaTime = std::chrono::duration<float, std::chrono::seconds::period>(
+                        currentTime - startTime)
+                        .count();
 
   UniformBufferObject ubo{};
 
@@ -264,9 +270,14 @@ void Renderer::updateUniformBuffer(uint32_t currentImage, const Camera &camera,
   ubo.proj = camera.getProjectionMatrix(swapChain_->getExtent().width /
                                         (float)swapChain_->getExtent().height);
 
+  float radius = 10.0f;
+  float speed = 1.0f;
+  float angle = deltaTime * speed;
+
   ubo.cameraPos = glm::vec4(camera.getPosition(), 0.0f);
 
-  ubo.lightPos = glm::vec4(10.0f, 10.0f, 10.0f, 0.0f);
+  ubo.lightDir =
+    glm::vec4(cos(angle), -1.0f, sin(angle), 0.0f);
 
   memcpy(uniformBuffersMapped[currentImage], &ubo, sizeof(ubo));
 }

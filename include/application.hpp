@@ -3,6 +3,7 @@
 // #define GLFW_INCLUDE_VULKAN
 
 #include "camera.hpp"
+#include "imgui_layer.hpp"
 #include "model.hpp"
 #include "renderer.hpp"
 #include "swapchain.hpp"
@@ -46,6 +47,8 @@ private:
   std::unique_ptr<VulkanContext> context_;
 
   Camera camera;
+
+  std::unique_ptr<ImGuiLayer> imguiLayer_;
 
   std::string modelPath;
   uint32_t windowWidth = 800;

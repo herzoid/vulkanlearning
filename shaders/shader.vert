@@ -5,7 +5,7 @@ layout(binding = 0) uniform UniformBufferObject {
   mat4 view;
   mat4 proj;
   vec3 cameraPos;
-  vec3 lightPos;
+  vec3 lightDir;
 } ubo;
 
 layout(location = 0) in vec3 inPosition;

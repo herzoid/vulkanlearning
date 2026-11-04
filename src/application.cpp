@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "UBO.hpp"
+#include "external/imgui/imgui.h"
 
 namespace {
 
@@ -103,13 +104,16 @@ void Application::initVulkan() {
   msaaSamples = context_->getMaxUsableSampleCount();
   swapChain_ = std::make_unique<SwapChain>(context_.get(), window);
   renderer_ = std::make_unique<Renderer>(context_.get(), swapChain_.get());
+
   createRenderPass();
   createDescriptorSetLayout();
   createGraphicsPipeline();
   createColorResources();
   createDepthResources();
+
   swapChain_->createFramebuffers(renderPass, colorImageView, depthImageView,
                                  msaaSamples);
+
   createCommandPool();
   model = loadGltfModel(modelPath);
   createTextures();
@@ -118,6 +122,9 @@ void Application::initVulkan() {
   createUniformBuffers();
   createDescriptorPool();
   createDescriptorSets();
+
+  imguiLayer_ = std::make_unique<ImGuiLayer>(context_.get(), swapChain_.get(),
+                                             window, renderPass, msaaSamples);
 }
 
 void Application::mainLoop() {
@@ -129,6 +136,23 @@ void Application::mainLoop() {
     lastFrameTime = currentFrameTime;
 
     glfwPollEvents();
+
+    imguiLayer_->beginFrame();
+
+    ImGui::Begin("Settings");
+    ImGui::Text("Hello Vulkan!");
+    if (ImGui::Button("Exit")) {
+      glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+
+    ImGui::End();
+
+    imguiLayer_->endFrame();
+
+    if (!imguiLayer_->wantsCaptureMouse() &&
+        !imguiLayer_->wantsCaptureKeyboard()) {
+      camera.processInput(window, deltaTime);
+    }
 
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
       glfwSetWindowShouldClose(window, GLFW_TRUE);
@@ -144,7 +168,7 @@ void Application::mainLoop() {
     bool needsRecreateSwapChain = renderer_->drawFrame(
         renderPass, graphicsPipeline, pipelineLayout, vertexBuffer, indexBuffer,
         model, descriptorSets[currentFrame], camera, swapChain_->getExtent(),
-        uniformBuffersMapped, framebufferResized);
+        uniformBuffersMapped, framebufferResized, imguiLayer_.get());
 
     if (needsRecreateSwapChain)
       recreateSwapChain();
@@ -198,6 +222,7 @@ void Application::cleanup() {
   renderer_.reset();
   swapChain_.reset();
   vkDestroyCommandPool(context_->getDevice(), commandPool, nullptr);
+  imguiLayer_.reset();
   context_.reset();
 
   glfwDestroyWindow(window);
