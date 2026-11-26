@@ -101,6 +101,21 @@ private:
   int windowedX = 0, windowedY = 0;
   int windowedWidth = windowWidth, windowedHeight = windowHeight;
 
+  bool f11Pressed_ = false;
+  bool f1Pressed_ = false;
+  bool fullScreenPressed_ = false;
+  bool uiMode_ = false;
+  bool overlayMode_ = false;
+  bool cursorCaptured_ = true;
+  bool uiVisible_ = false;
+  bool wireframe_ = false;
+
+  void processInput();
+  void drawUI();
+  void drawOverlay();
+  void setCursorCaptured(bool captured);
+  bool isCursorCaptured();
+
   void initWindow();
   void toggleFullscreen();
 

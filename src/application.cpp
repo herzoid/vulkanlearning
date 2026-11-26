@@ -39,6 +39,93 @@ void Application::setWindowSize(uint32_t W, uint32_t H) {
   windowHeight = H;
 }
 
+void Application::processInput() {
+  if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+    glfwSetWindowShouldClose(window, GLFW_TRUE);
+  }
+
+  bool currentF11 = (glfwGetKey(window, GLFW_KEY_F11) == GLFW_PRESS);
+  if (currentF11 && !f11Pressed_) {
+    toggleFullscreen();
+  }
+  f11Pressed_ = currentF11;
+
+  bool currentF1 = (glfwGetKey(window, GLFW_KEY_F1) == GLFW_PRESS);
+  if (currentF1 && !f1Pressed_) {
+    uiVisible_ = !uiVisible_;
+    setCursorCaptured(!uiVisible_);
+  }
+  f1Pressed_ = currentF1;
+}
+
+void Application::drawUI() {
+  if (!uiVisible_)
+    return;
+  static float frameTimes[120] = {};
+  static int frameIdx = 0;
+  frameTimes[frameIdx] = 1000.0f / ImGui::GetIO().Framerate;
+  frameIdx = (frameIdx + 1) % IM_ARRAYSIZE(frameTimes);
+
+  ImGui::Begin("Stats");
+  ImGui::Text("FPS: %.1f (%.2f ms)", ImGui::GetIO().Framerate,
+              1000.0f / ImGui::GetIO().Framerate);
+  ImGui::PlotLines("Frame times (ms)", frameTimes, IM_ARRAYSIZE(frameTimes),
+                   frameIdx, nullptr, 0.0f, 33.3f, ImVec2(0, 60));
+  glm::vec3 p = camera.getPosition();
+  ImGui::Text("Position: (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
+  bool capt;
+  // isCursorCaptured() ? capt = true : capt = false;
+  ImGui::Text("Captured %.b", isCursorCaptured());
+  ImGui::End();
+
+  ImGui::Begin("Camera");
+
+  ImGui::Text("Position: (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
+  if (ImGui::Button("Reset mouse state")) {
+    camera.resetMouseState();
+  }
+  ImGui::End();
+
+  ImGui::Begin("Scene");
+  ImGui::Text("Vertices: %zu", model.vertices.size());
+  ImGui::Text("Indices: %zu", model.indices.size());
+  ImGui::Text("Meshes: %zu", model.meshes.size());
+  ImGui::Text("Textures: %zu", model.textures.size());
+  ImGui::Checkbox("Wireframe", &wireframe_);
+  ImGui::End();
+
+  ImGui::Begin("Settings");
+  if (ImGui::Button("Exit")) {
+    glfwSetWindowShouldClose(window, GLFW_TRUE);
+  }
+  ImGui::End();
+}
+
+void Application::drawOverlay() {
+  ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_Always);
+  ImGui::SetNextWindowBgAlpha(0.35f); // полупрозрачный фон, не мешает сцене
+  ImGui::Begin("##hud", nullptr,
+               ImGuiWindowFlags_NoDecoration |
+                   ImGuiWindowFlags_AlwaysAutoResize |
+                   ImGuiWindowFlags_NoSavedSettings |
+                   ImGuiWindowFlags_NoFocusOnAppearing |
+                   ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove);
+  // ↑ NoNav и NoFocusOnAppearing — критично, чтобы HUD не перехватывал ввод
+  ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+  glm::vec3 p = camera.getPosition();
+  ImGui::Text("Pos: %.1f, %.1f, %.1f", p.x, p.y, p.z);
+  ImGui::End();
+}
+
+void Application::setCursorCaptured(bool captured) {
+  cursorCaptured_ = captured;
+  glfwSetInputMode(window, GLFW_CURSOR,
+                   captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+  camera.resetMouseState();
+}
+
+bool Application::isCursorCaptured() { return cursorCaptured_; }
+
 void Application::initWindow() {
   glfwInit();
 
@@ -54,6 +141,7 @@ void Application::initWindow() {
 
   // Захватываем курсор в окно
   glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  cursorCaptured_ = true;
 }
 
 void Application::toggleFullscreen() {
@@ -128,7 +216,6 @@ void Application::initVulkan() {
 }
 
 void Application::mainLoop() {
-  bool f11Pressed = false;
   float lastFrameTime = 0.0f;
   while (!glfwWindowShouldClose(window)) {
     float currentFrameTime = glfwGetTime();
@@ -138,33 +225,17 @@ void Application::mainLoop() {
     glfwPollEvents();
 
     imguiLayer_->beginFrame();
-
-    ImGui::Begin("Settings");
-    ImGui::Text("Hello Vulkan!");
-    if (ImGui::Button("Exit")) {
-      glfwSetWindowShouldClose(window, GLFW_TRUE);
-    }
-
-    ImGui::End();
-
+    drawOverlay();
+    drawUI();
     imguiLayer_->endFrame();
+
+    processInput();
 
     if (!imguiLayer_->wantsCaptureMouse() &&
         !imguiLayer_->wantsCaptureKeyboard()) {
       camera.processInput(window, deltaTime);
     }
 
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-      glfwSetWindowShouldClose(window, GLFW_TRUE);
-    }
-
-    bool currentF11 = (glfwGetKey(window, GLFW_KEY_F11) == GLFW_PRESS);
-    if (currentF11 && !f11Pressed) {
-      toggleFullscreen();
-    }
-    f11Pressed = currentF11;
-
-    camera.processInput(window, deltaTime);
     bool needsRecreateSwapChain = renderer_->drawFrame(
         renderPass, graphicsPipeline, pipelineLayout, vertexBuffer, indexBuffer,
         model, descriptorSets[currentFrame], camera, swapChain_->getExtent(),
@@ -1129,5 +1200,7 @@ std::vector<char> Application::readFile(const std::string &filename) {
 
 void Application::mouseCallback(GLFWwindow *window, double xpos, double ypos) {
   auto app = reinterpret_cast<Application *>(glfwGetWindowUserPointer(window));
+  if (!app->isCursorCaptured())
+    return;
   app->camera.processMouse(xpos, ypos);
 }
